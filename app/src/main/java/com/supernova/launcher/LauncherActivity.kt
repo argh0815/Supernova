@@ -4173,9 +4173,9 @@ class LauncherActivity :
         return menu
     }
 
-    // A drawer folder long-pressed: Add to Home puts a copy of it on the
-    // home screen (a drag does too, where it lands); Select apps picks its
-    // apps; Edit opens its page in Settings > Drawer groups, and Group
+    // A drawer folder long-pressed: Add to Home puts it on the home screen,
+    // linked to this one (a drag does too, where it lands); Select apps picks
+    // its apps; Edit opens its page in Settings > Drawer groups, and Group
     // settings that list.
     private fun showDrawerFolderMenu(anchor: View, group: DrawerGroup, apps: List<LaunchableApp>): SupernovaPopupMenu {
         val menu = newItemPopup()
@@ -4193,8 +4193,8 @@ class LauncherActivity :
     }
 
     // Add to Home for a drawer folder or a group tab (#412): a home folder
-    // with the group's name, icon, apps and folders. A tab also lists its
-    // work apps, which drawerFolderHasContent leaves out while the Work tab
+    // linked to it, with the group's name, icon, apps and folders. A tab also
+    // lists its work apps, which drawerFolderHasContent leaves out while the Work tab
     // is on, so the apps given count too.
     private fun addGroupToHomeRow(menu: SupernovaPopupMenu, group: DrawerGroup, apps: List<LaunchableApp>) {
         if (desktopLocked || (apps.isEmpty() && !viewModel.drawerFolderHasContent(group))) return
@@ -4583,10 +4583,11 @@ class LauncherActivity :
 
     // Move to drawer, in a home or dock folder's menus: offered on an
     // unlocked desktop, for a folder holding an app, in a folder inside it
-    // too. `first` runs before the dialog opens (the open folder closes).
+    // too. Not for one linked to a drawer folder: it is there already.
+    // `first` runs before the dialog opens (the open folder closes).
     private fun addMoveToDrawerRow(menu: SupernovaPopupMenu, folder: LauncherItem, first: () -> Unit = {}) {
         val movable = FolderToDrawer.movable(viewModel.folderLeaves(folder.id))
-        if (desktopLocked || movable.isEmpty()) return
+        if (desktopLocked || movable.isEmpty() || viewModel.isLinkedToDrawer(folder)) return
         menu.addRow(getString(R.string.move_to_drawer), R.drawable.ic_menu_export) {
             first()
             promptMoveFolderToDrawer(folder)
@@ -5085,7 +5086,11 @@ class LauncherActivity :
         member: LauncherItem,
         applied: (com.supernova.launcher.data.LauncherModel) -> Unit
     ) {
-        menu.addRow(getString(R.string.remove_from_folder), R.drawable.ic_menu_add) {
+        // Out of a linked folder it goes as out of the drawer's: the folder
+        // keeps the app.
+        val keeps = member.itemType == ItemType.APP && viewModel.isLinkedToDrawer(folder)
+        val label = if (keeps) R.string.add_to_home else R.string.remove_from_folder
+        menu.addRow(getString(label), R.drawable.ic_menu_add) {
             placeTapped(pageForFolderMembers(folder)) { spot ->
                 val before = viewModel.state.value.model
                 // The move a drag onto that free cell makes, so a folder

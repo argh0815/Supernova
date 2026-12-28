@@ -1,9 +1,10 @@
 package com.supernova.launcher.data
 
-// A drawer folder copied to the home screen or the dock. The drawer folders
-// inside it (#229) come along as folders inside the copy (#369), each with
-// its name, icon and contents, to any depth (#420). One that several folders
-// hold is copied into each: a home folder sits in one place only.
+// A drawer folder placed on the home screen or in the dock. The drawer folders
+// inside it (#229) come along as folders inside the placed one (#369), each
+// with its name, icon and contents, to any depth (#420), and each linked to
+// its drawer folder (LinkedFolders). One that several folders hold is placed
+// in each: a home folder sits in one place only.
 object FolderFromDrawer {
     // What the copy holds: what the group's card shows (its apps and folders,
     // in order), and in each folder what its own card shows. A folder already
@@ -45,7 +46,10 @@ object FolderFromDrawer {
                 is FolderCopy.Folder ->
                     listOf(
                         copy.group.withIconOn(
-                            item.copy(label = copy.group.name, hideLabel = copy.group.hideLabel)
+                            item.copy(
+                                label = copy.group.name, hideLabel = copy.group.hideLabel,
+                                drawerGroupId = copy.group.id
+                            )
                         )
                     ) + items(item.id, copy.contents, newId)
             }

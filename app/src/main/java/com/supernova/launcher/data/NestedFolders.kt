@@ -50,14 +50,17 @@ object NestedFolders {
     }
 
     // Folders with nothing in them go, and the folders that held them may
-    // then go too, until none is left empty. Nothing else changes.
+    // then go too, until none is left empty. A linked folder stays, as its
+    // drawer folder does (LinkedFolders). Nothing else changes.
     fun withEmptyFoldersRemoved(items: List<LauncherItem>): List<LauncherItem> {
         var kept = items
         while (true) {
             val held = kept.mapNotNullTo(HashSet()) { item ->
                 item.folderId.takeIf { item.container == ContainerType.FOLDER }
             }
-            val empty = kept.filter { it.itemType == ItemType.FOLDER && it.id !in held }.mapTo(HashSet()) { it.id }
+            val empty = kept.filter {
+                it.itemType == ItemType.FOLDER && it.id !in held && !LinkedFolders.isLinked(it)
+            }.mapTo(HashSet()) { it.id }
             if (empty.isEmpty()) return kept
             kept = kept.filterNot { it.id in empty }
         }

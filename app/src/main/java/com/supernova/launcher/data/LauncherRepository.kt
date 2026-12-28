@@ -170,8 +170,7 @@ class LauncherRepository(private val context: Context) {
 
     // A drawer folder placed on the home screen: a new folder with the
     // group's name and icon, holding the apps and folders given, in their
-    // order. The copy is the home screen's own; the drawer group stays as
-    // it is.
+    // order, and linked to the group (LinkedFolders).
     suspend fun addFolderToWorkspace(
         group: DrawerGroup,
         contents: List<FolderCopy>,
@@ -196,7 +195,8 @@ class LauncherRepository(private val context: Context) {
                 workspaceX = workspaceX,
                 workspaceY = workspaceY,
                 label = group.name,
-                hideLabel = group.hideLabel
+                hideLabel = group.hideLabel,
+                drawerGroupId = group.id
             )
         )
         val members = FolderFromDrawer.items(folder.id, contents, ::id)
@@ -290,7 +290,7 @@ class LauncherRepository(private val context: Context) {
         val folder = group.withIconOn(
             LauncherItem(
                 id = id(), itemType = ItemType.FOLDER, container = ContainerType.DOCK, rank = rank, label = group.name,
-                hideLabel = group.hideLabel
+                hideLabel = group.hideLabel, drawerGroupId = group.id
             )
         )
         addNewItemToDock(
@@ -307,7 +307,7 @@ class LauncherRepository(private val context: Context) {
         rows: Int,
         preferredPage: Int
     ) {
-        mutateFitted(cols, rows) { withNewDockItem(it, item, members, rank, cols, rows, preferredPage) }
+        mutateFitted(cols, rows, links = true) { withNewDockItem(it, item, members, rank, cols, rows, preferredPage) }
     }
 
     suspend fun moveItemToWorkspace(
@@ -323,7 +323,7 @@ class LauncherRepository(private val context: Context) {
         mergeFolders: Boolean = true,
         mergeTargetId: String? = null
     ) {
-        mutateFitted(cols, rows) { original ->
+        mutateFitted(cols, rows, links = true) { original ->
             val current = applyDisplacement(original, displace, itemId, cols, rows) ?: original
             val moving = current.items.firstOrNull { it.id == itemId } ?: return@mutateFitted original
             val target = mergeTarget(current, page, cellX, cellY, itemId, mergeTargetId)
@@ -362,8 +362,25 @@ class LauncherRepository(private val context: Context) {
         }
     }
 
+    // The linked folders brought up to date with the drawer (LinkedFolders).
+    // storedGroups: the groups [drawer] was made from, as stored. When they
+    // have changed since, this waits for the drawer made from the new ones:
+    // an app just dropped into a linked folder would be taken out again.
+    suspend fun syncLinkedFolders(storedGroups: Set<String>, drawer: LinkedFolders.Drawer) {
+        withContext(Dispatchers.Default) {
+            lock.withLock {
+                val values = context.supernovaStore.data.first()
+                if (values[Pref.drawerGroups.key].orEmpty() != storedGroups) return@withLock
+                val current = decode(values[StoreKeys.model]) ?: return@withLock
+                val next = AppItemEdits.stampNew(current, LinkedFolders.synced(current, drawer, ::id))
+                if (next == current) return@withLock
+                context.supernovaStore.edit { it[StoreKeys.model] = json.encodeToString(next) }
+            }
+        }
+    }
+
     suspend fun moveItemToDock(itemId: String, rank: Int, dockCount: Int) {
-        mutate { current -> movedToDock(current, itemId, rank, dockCount) }
+        mutate(links = true) { current -> movedToDock(current, itemId, rank, dockCount) }
     }
 
     // The app list went from [before] to [now]: see AppNames and
@@ -404,14 +421,14 @@ class LauncherRepository(private val context: Context) {
     // A drop on the middle of a dock icon: into the folder there, or a new
     // folder of the two. An item from the drawer comes in new.
     suspend fun mergeIntoDock(item: LauncherItem, rank: Int) {
-        mutate { current ->
+        mutate(links = true) { current ->
             val moving = current.items.firstOrNull { it.id == item.id } ?: item
             DockFolders.merged(current, moving, rank, id(), context.getString(R.string.folder))
         }
     }
 
     suspend fun moveItemIntoFolder(itemId: String, folderId: String) {
-        mutate { current ->
+        mutate(links = true) { current ->
             val moving = current.items.firstOrNull { it.id == itemId } ?: return@mutate current
             if (!NestedFolders.canHold(current.items, folderId, moving)) return@mutate current
             moveIntoFolderModel(current, moving, folderId)
@@ -422,13 +439,13 @@ class LauncherRepository(private val context: Context) {
     // (drawer copies), the unticked ones go, and a folder left too small gives
     // way.
     suspend fun applyFolderChecklist(folderId: String, added: List<LaunchableApp>, removedIds: Set<String>) {
-        mutate { current ->
+        mutate(links = true) { current ->
             FolderChecklist.applied(current, folderId, added.map { app -> app to id() }, removedIds)
         }
     }
 
     suspend fun renameFolder(folderId: String, name: String) {
-        mutate { current ->
+        mutate(links = true) { current ->
             current.copy(
                 items = current.items.map {
                     if (it.id == folderId && it.itemType == ItemType.FOLDER) it.copy(label = name.trim()) else it
@@ -461,7 +478,7 @@ class LauncherRepository(private val context: Context) {
     }
 
     suspend fun removeItem(itemId: String) {
-        mutate { current -> ItemRemoval.removed(current, itemId) }
+        mutate(links = true) { current -> ItemRemoval.removed(current, itemId) }
     }
 
     // Undo for a removal: re-adds the captured items verbatim. The first
@@ -470,7 +487,7 @@ class LauncherRepository(private val context: Context) {
     // Items whose ids still exist (double-undo, races) are skipped.
     // dockSlots: the dock's slots over all its pages (count x pages).
     suspend fun restoreItems(items: List<LauncherItem>, cols: Int, rows: Int, dockSlots: Int, dockCount: Int) {
-        mutateFitted(cols, rows) { current ->
+        mutateFitted(cols, rows, links = true) { current ->
             restored(current, items, cols, rows, DockSpace(current, dockSlots, dockCount))
         }
     }
@@ -504,7 +521,9 @@ class LauncherRepository(private val context: Context) {
     // Undo of a removal that dissolved the folder: what took the folder's
     // place gives way, and the folder comes back as it was.
     suspend fun replaceItems(items: List<LauncherItem>, cols: Int, rows: Int, dockSlots: Int) {
-        mutateFitted(cols, rows) { current -> ItemRemoval.replaced(current, items, cols, rows, dockSlots) }
+        mutateFitted(cols, rows, links = true) { current ->
+            ItemRemoval.replaced(current, items, cols, rows, dockSlots)
+        }
     }
 
     suspend fun addWidget(
@@ -816,16 +835,16 @@ class LauncherRepository(private val context: Context) {
 
     // A folder's Sort: its apps ranked A-Z, an order it then keeps.
     suspend fun sortFolder(folderId: String) {
-        mutate { FolderSort.sorted(it, folderId) }
+        mutate(links = true) { FolderSort.sorted(it, folderId) }
     }
 
     // An app moved inside the open folder: the members in the order it shows.
     suspend fun reorderFolder(folderId: String, orderedIds: List<String>) {
-        mutate { FolderSort.reordered(it, folderId, orderedIds) }
+        mutate(links = true) { FolderSort.reordered(it, folderId, orderedIds) }
     }
 
     suspend fun setFolderIconRaw(folderId: String, raw: Boolean) {
-        mutate { current ->
+        mutate(links = true) { current ->
             current.copy(items = current.items.map { item ->
                 if (item.id == folderId) item.copy(iconRaw = raw) else item
             })
@@ -833,7 +852,7 @@ class LauncherRepository(private val context: Context) {
     }
 
     suspend fun setFolderIcon(folderId: String, pack: String?, drawableName: String?, base64: String? = null) {
-        mutate { current ->
+        mutate(links = true) { current ->
             current.copy(items = current.items.map { item ->
                 if (item.id == folderId) {
                     item.copy(customIconPack = pack, customIconName = drawableName, iconBase64 = base64)
@@ -1214,7 +1233,7 @@ class LauncherRepository(private val context: Context) {
         mergeFolders: Boolean = true,
         mergeTargetId: String? = null
     ) {
-        mutateFitted(cols, rows) { original ->
+        mutateFitted(cols, rows, links = true) { original ->
             val current = applyDisplacement(original, displace, null, cols, rows) ?: original
             val target = mergeTarget(current, item.page, item.cellX, item.cellY, null, mergeTargetId)
 
@@ -1338,20 +1357,36 @@ class LauncherRepository(private val context: Context) {
     // resize and edit encoded the whole layout there.
     // groups: the drawer groups' side of an edit that changes both, saved
     // with the layout or, when the layout doesn't change, not at all.
+    // links: an edit of the user's own, which a linked folder passes on to its
+    // drawer folder in the same write (LinkedFolderEdits). Off for what the
+    // launcher does by itself, like clearing up after an uninstall.
     private suspend fun mutate(
         groups: ((List<DrawerGroup>) -> List<DrawerGroup>)? = null,
+        links: Boolean = false,
         block: (LauncherModel) -> LauncherModel
     ) {
         withContext(Dispatchers.Default) {
             lock.withLock {
                 // Never over a layout this build couldn't read: an edit to the
                 // empty stand-in would replace it for good.
-                val current = decode(context.supernovaStore.data.first()[StoreKeys.model]) ?: return@withLock
-                val next = AppItemEdits.stampNew(current, LargeIcons.withSmallIconsOffDesktop(block(current)))
-                if (next == current) return@withLock
+                val values = context.supernovaStore.data.first()
+                val current = decode(values[StoreKeys.model]) ?: return@withLock
+                val edited = AppItemEdits.stampNew(current, LargeIcons.withSmallIconsOffDesktop(block(current)))
+                if (edited == current) return@withLock
+                val linked = links && current.items.any(LinkedFolders::isLinked)
+                val next = if (linked) {
+                    LinkedFolderEdits.withAppsKept(
+                        current, edited, LauncherPreferences.storedDrawerGroups(values), ::id
+                    )
+                } else {
+                    edited
+                }
                 context.supernovaStore.edit { prefs ->
                     prefs[StoreKeys.model] = json.encodeToString(next)
                     if (groups != null) LauncherPreferences.editDrawerGroups(prefs, groups)
+                    if (linked) {
+                        LauncherPreferences.editDrawerGroups(prefs) { LinkedFolderEdits.groupsAfter(it, current, next) }
+                    }
                 }
             }
         }
@@ -1364,9 +1399,10 @@ class LauncherRepository(private val context: Context) {
         cols: Int,
         rows: Int,
         groups: ((List<DrawerGroup>) -> List<DrawerGroup>)? = null,
+        links: Boolean = false,
         block: (LauncherModel) -> LauncherModel
     ) {
-        mutate(groups) { current ->
+        mutate(groups, links) { current ->
             val shown = WorkspaceGeometry.fitted(current, cols, rows)
             val next = block(shown)
             if (next == shown) current else next
@@ -1633,12 +1669,13 @@ class LauncherRepository(private val context: Context) {
         // A folder an app has just been taken out of, with one app or none
         // left in it, gives way: the last app takes the
         // folder's place - its cell, or its dock slot - and an empty folder
-        // simply goes. The folder's own name and icon go with it.
+        // simply goes. The folder's own name and icon go with it. A linked
+        // folder stays however little it holds, as its drawer folder does.
         internal fun withSparseFolderDissolved(current: LauncherModel, folderId: String?): LauncherModel {
             val folder = current.items.firstOrNull { it.id == folderId && it.itemType == ItemType.FOLDER }
                 ?: return current
             val members = current.items.filter { it.container == ContainerType.FOLDER && it.folderId == folder.id }
-            if (members.size > 1) return current
+            if (members.size > 1 || LinkedFolders.isLinked(folder)) return current
             val last = members.singleOrNull()?.copy(
                 container = folder.container,
                 page = folder.page,

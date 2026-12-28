@@ -111,7 +111,12 @@ data class LauncherItem(
     // Folders only, Edit's Hide label: the icon shows no label. The name
     // stays, for the open folder, search and screen readers. Apps and
     // shortcuts keep theirs in appEdit and shortcutEdit.
-    val hideLabel: Boolean = false
+    val hideLabel: Boolean = false,
+    // Folders only: the drawer group (DrawerGroup.id) this folder was placed
+    // from and is linked to, so the two stay the same (LinkedFolders). Null
+    // is a folder of the home screen's own, as are those copied from the
+    // drawer before links existed.
+    val drawerGroupId: String? = null
 ) {
     // The label as drawn under the icon. A folder's hidden one is blank, not
     // gone, so it keeps its line and the icon stays level with its row.
@@ -681,7 +686,7 @@ data class DrawerGroup(
 
     val hasCustomIcon: Boolean get() = iconName != null || !iconBase64.isNullOrEmpty()
 
-    // A home or dock folder made from this drawer folder (Add to Home, or
+    // A home or dock folder linked to this drawer folder (Add to Home, or
     // a drag) wears the same icon: the pack drawable, else the photo, and
     // Reshape as it was set.
     fun withIconOn(folder: LauncherItem): LauncherItem {

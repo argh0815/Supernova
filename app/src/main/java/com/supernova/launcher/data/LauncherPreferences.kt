@@ -65,6 +65,9 @@ class LauncherPreferences(private val context: Context) {
             prefs[Pref.drawerGroups.key] = (undecodable + transform(groups).map { it.encode() }).toSet()
         }
 
+        internal fun storedDrawerGroups(values: Preferences): List<DrawerGroup> =
+            values[Pref.drawerGroups.key].orEmpty().mapNotNull(DrawerGroup::decode)
+
         // The read-side twin: what the store holds, on LauncherPrefs' defaults.
         fun decode(values: Preferences): LauncherPrefs = PrefStoreFormat.read(values)
 

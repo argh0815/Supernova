@@ -25,7 +25,9 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.supernova.launcher"
+        // This fork's own id, so it installs beside the original app and no
+        // store takes it for that one. The namespace stays the original's.
+        applicationId = "com.ulmi0815.supernova.launcher"
         minSdk = 28
         targetSdk = 36
         versionCode = 38

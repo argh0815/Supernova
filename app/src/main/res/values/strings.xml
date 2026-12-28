@@ -2,7 +2,7 @@
     <string name="app_name" translatable="false">Super Launcher</string>
     <!-- The name the system shows (drawers, the default-home chooser, the
          accessibility and notification-access lists); debug builds rename it. -->
-    <string name="app_label" translatable="false">Super Launcher</string>
+    <string name="app_label" translatable="false">Supernova Fork</string>
     <!-- The shortcut screen other apps list (KWGT, Tasker, other launchers'
          shortcut pickers) for placing a launcher action; debug builds rename it. -->
     <string name="action_shortcut_label">Super Launcher action</string>

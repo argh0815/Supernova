@@ -41,6 +41,7 @@ import com.supernova.launcher.data.LauncherItem
 import com.supernova.launcher.data.LauncherPreferences
 import com.supernova.launcher.data.LauncherPrefs
 import com.supernova.launcher.data.LauncherRepository
+import com.supernova.launcher.data.LinkedFolders
 import com.supernova.launcher.data.PausedApps
 import com.supernova.launcher.data.Pref
 import com.supernova.launcher.data.PrefWrite
@@ -65,7 +66,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -365,6 +368,13 @@ class LauncherViewModel(
             if (ready.prefs.smartFolders && drawerGroups().none { it.smart }) regenerateSmartFolders()
             translateSmartFolders()
         }
+        // Folders linked to a drawer folder follow it: its apps, their order
+        // (the drawer's sort too), its name and icon, and the apps hidden.
+        viewModelScope.launch {
+            state.filter { it.loaded && it.apps.isNotEmpty() }
+                .distinctUntilChangedBy { Triple(it.model, it.prefs, it.apps) }
+                .collect { syncLinkedFolders() }
+        }
         viewModelScope.launch(Dispatchers.Default) {
             repository.modelFlow.map { it.appOverrides }.distinctUntilChanged().collect { overrides ->
                 catalog.applyOverrides(overrides)
@@ -385,6 +395,11 @@ class LauncherViewModel(
             when (change) {
                 is AppChange.Removed -> {
                     viewModelScope.launch(Dispatchers.Default) { catalog.invalidatePackages(listOf(change.packageName)) }
+                    // Off the list too, ahead of the rescan: a linked folder
+                    // would take the app back in from the old one.
+                    appsFlow.update { apps ->
+                        apps.filterNot { it.packageName == change.packageName && it.userSerial == change.userSerial }
+                    }
                     viewModelScope.launch { repository.removeItemsForPackage(change.packageName, change.userSerial) }
                 }
                 is AppChange.Added -> {
@@ -876,12 +891,32 @@ class LauncherViewModel(
         }
     }
 
-    // A drawer folder's copy on the home screen or in the dock: the apps
-    // given, and the folders inside it with theirs (FolderFromDrawer).
+    // What a drawer folder placed on the home screen or in the dock holds:
+    // the apps given, and the folders inside it with theirs (FolderFromDrawer).
     private fun folderCopy(group: DrawerGroup, apps: List<LaunchableApp>): List<FolderCopy> =
         FolderFromDrawer.contents(group) {
             drawerFolderContents(it, if (it.id == group.id) apps else drawerFolderApps(it))
         }
+
+    // Whether a home folder is linked to a group the drawer still has.
+    fun isLinkedToDrawer(folder: LauncherItem): Boolean =
+        LinkedFolders.isLinked(folder) && drawerGroups().any { it.id == folder.drawerGroupId }
+
+    // Every linked folder shows what its drawer folder does now.
+    private suspend fun syncLinkedFolders() {
+        val now = state.value
+        val linked = LinkedFolders.groupIds(now.model)
+        if (linked.isEmpty()) return
+        val groups = drawerGroups()
+        val contents = groups.filter { it.id in linked }.associate { group ->
+            val apps = if (group.type == DrawerGroupType.TAB) appsInGroup(group) else drawerFolderApps(group)
+            group.id to folderCopy(group, apps)
+        }
+        val drawer = LinkedFolders.Drawer(groups, contents, now.apps.mapTo(HashSet(), ::hiddenKey))
+        com.supernova.launcher.runLogged("update the linked folders") {
+            repository.syncLinkedFolders(now.prefs.drawerGroups, drawer)
+        }
+    }
 
     fun addFolderToWorkspace(
         group: DrawerGroup,
