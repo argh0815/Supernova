@@ -11,6 +11,7 @@ import com.supernova.launcher.gesture.GestureAction
 import com.supernova.launcher.ui.BadgePosition
 import com.supernova.launcher.ui.BadgeStyle
 import com.supernova.launcher.ui.DockBgStyle
+import com.supernova.launcher.ui.DrawerFolderSort
 import com.supernova.launcher.ui.DrawerSort
 import com.supernova.launcher.ui.DrawerTabBar
 import com.supernova.launcher.ui.FolderMode
@@ -290,6 +291,12 @@ object EnumLabels {
         DrawerSort.INSTALL_DATE -> R.string.sort_install
         DrawerSort.MOST_USED -> R.string.sort_most_used
         DrawerSort.RECENTLY_USED -> R.string.sort_recently_used
+    }
+
+    fun of(sort: DrawerFolderSort): Int = when (sort) {
+        DrawerFolderSort.ALPHA -> R.string.sort_alpha
+        DrawerFolderSort.ALPHA_REVERSE -> R.string.sort_alpha_reverse
+        DrawerFolderSort.MANUAL -> R.string.sort_manual
     }
 
     @StringRes

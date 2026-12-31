@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.supernova.launcher.data.DrawerGroup
 import com.supernova.launcher.data.DrawerGroupType
 import com.supernova.launcher.data.LaunchableApp
+import com.supernova.launcher.ui.DrawerFolderSort
 import com.supernova.launcher.ui.DrawerTabSlot
 
 // One line of the Drawer groups page's list. Each keeps one key for as long
@@ -67,6 +68,12 @@ sealed class GroupListRow {
     // New tab / New folder, the last row of its card.
     data class Add(val type: DrawerGroupType) : GroupListRow() {
         override val key: String get() = "add:$type"
+    }
+
+    // The folders' order in the drawer, the Folders card's line above New
+    // folder; a tap moves it on to the next order.
+    data class FolderSort(val sort: DrawerFolderSort) : GroupListRow() {
+        override val key: String get() = "foldersort"
     }
 
     // A line of help: under a card, or opening the empty page.

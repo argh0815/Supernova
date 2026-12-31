@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Folders card's order line on the Drawer groups page: its order in
+     the drawer, a tap moves it on. Text only, as New folder is. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/groupFolderSort"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-medium"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="52dp"
+    android:paddingStart="72dp"
+    android:paddingEnd="@dimen/space_md"
+    android:textColor="?attr/colorAccentOnRaised"
+    android:textSize="@dimen/text_body" />

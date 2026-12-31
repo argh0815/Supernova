@@ -217,6 +217,7 @@ class PrefRegistryTest {
         drawer_tab_bar:TOP,BOTTOM,NONE
         drawer_tab_style:CLASSIC,BUBBLE
         drawer_sort:ALPHA,ALPHA_REVERSE,INSTALL_DATE,MOST_USED
+        drawer_folder_sort:ALPHA,ALPHA_REVERSE,MANUAL
         icon_glass:OFF,FROSTED,CLEAR,SMOKED
         lock_method:ACCESSIBILITY,DEVICE_ADMIN,ROOT
         badge_position:TOP_RIGHT,TOP_LEFT,BOTTOM_RIGHT,BOTTOM_LEFT
@@ -251,7 +252,7 @@ class PrefRegistryTest {
         smart_folders:B smart_folders_dismissed:L drawer_icon_scale:F drawer_match_desktop:B
         drawer_bg_opacity:F drawer_fast_scroller:B drawer_pull_to_search:B drawer_swipe_indicator:B
         drawer_swipe_haptic:B swipe_down_haptic:B drawer_scrubber_color:S drawer_action_buttons:S
-        drawer_isolate_tabs:B drawer_sort:S drawer_work_tab:B drawer_default_tab:S
+        drawer_isolate_tabs:B drawer_sort:S drawer_folder_sort:S drawer_work_tab:B drawer_default_tab:S
         drawer_hide_all_tab:B label_size:I label_config:S label_color:S label_shadow:B
         drawer_labels:B folder_labels:B icon_normalize:B reshape_legacy:S icon_shadow:B
         icon_glass:S icon_swipe_indicator:B themed_icons:B themed_icons_autogen:B lock_method:S

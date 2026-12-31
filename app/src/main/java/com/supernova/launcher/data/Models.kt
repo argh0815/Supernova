@@ -4,6 +4,7 @@ import com.supernova.launcher.search.WebProvider
 import com.supernova.launcher.ui.AnimationSpeed
 import com.supernova.launcher.ui.BadgePosition
 import com.supernova.launcher.ui.DockBgStyle
+import com.supernova.launcher.ui.DrawerFolderSort
 import com.supernova.launcher.ui.DrawerSort
 import com.supernova.launcher.ui.DrawerStyle
 import com.supernova.launcher.ui.DrawerTabAlign
@@ -326,6 +327,9 @@ data class LauncherPrefs(
     // isolation); folder-type groups always did.
     val drawerIsolateTabs: Boolean = false,
     val drawerSort: DrawerSort = DrawerSort.ALPHA,
+    // How the Drawer groups page sorts the folders: its stored order is set
+    // to it, and a drag there makes it Manual. Manual, the order kept as is.
+    val drawerFolderSort: DrawerFolderSort = DrawerFolderSort.MANUAL,
     // The sort button at the top of the drawer's list. Off by default.
     val drawerSortButtons: Boolean = false,
     // On by default; it only shows with a work profile.

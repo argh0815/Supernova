@@ -1506,9 +1506,25 @@ class LauncherViewModel(
             val descending = prefs.drawerSort == DrawerSort.ALPHA_REVERSE
             LabelOrder.sorted(folders + items, descending) { it.label }
         } else {
-            LabelOrder.sorted(folders) { it.label } + items
+            // Folders keep their stored order, which the Drawer groups page sets.
+            folders + items
         }
         return DrawerGroupOrder.orderedMembers(group, defaults, ::memberKey)
+    }
+
+    // The Drawer groups page's folder sort: an alphabetical (or reversed)
+    // order is written as the folders' stored order; Manual leaves it be.
+    fun sortDrawerFolders(sort: DrawerFolderSort) {
+        set(Pref.drawerFolderSort, sort)
+        if (sort == DrawerFolderSort.MANUAL) return
+        viewModelScope.launch {
+            preferences.updateDrawerGroups { stored ->
+                val folders = stored.filter { it.type == DrawerGroupType.FOLDER }
+                val ids = LabelOrder.sorted(folders, sort == DrawerFolderSort.ALPHA_REVERSE) { it.name }
+                    .map { it.id }
+                DrawerGroupOrder.reordered(stored, DrawerGroupType.FOLDER, ids)
+            }
+        }
     }
 
     fun reorderDrawerFolder(id: String, keys: List<String>) {

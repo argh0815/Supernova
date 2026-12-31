@@ -10,6 +10,7 @@ import com.supernova.launcher.data.DrawerGroupType
 import com.supernova.launcher.databinding.ItemGroupAddBinding
 import com.supernova.launcher.databinding.ItemGroupCaptionBinding
 import com.supernova.launcher.databinding.ItemGroupEmptyBinding
+import com.supernova.launcher.databinding.ItemGroupFolderSortBinding
 import com.supernova.launcher.databinding.ItemGroupPreviewBinding
 import com.supernova.launcher.databinding.ItemGroupRowBinding
 import com.supernova.launcher.databinding.ItemSettingGroupLabelBinding
@@ -32,6 +33,8 @@ class GroupListAdapter(
         fun startDrag(holder: RecyclerView.ViewHolder)
         // A tap on the preview's hidden-tab-bar notice.
         fun showTabBarSetting()
+        // A tap on the folders' order line: on to the next order.
+        fun cycleFolderSort()
     }
 
     private var rows: List<GroupListRow> = emptyList()
@@ -90,6 +93,7 @@ class GroupListAdapter(
         is GroupListRow.Header -> R.layout.item_setting_group_label
         is GroupListRow.Group -> R.layout.item_group_row
         is GroupListRow.Add -> R.layout.item_group_add
+        is GroupListRow.FolderSort -> R.layout.item_group_folder_sort
         is GroupListRow.Caption -> R.layout.item_group_caption
         is GroupListRow.Empty -> R.layout.item_group_empty
     }
@@ -104,6 +108,8 @@ class GroupListAdapter(
             R.layout.item_group_row ->
                 GroupRowHolder(ItemGroupRowBinding.inflate(inflater, parent, false), icons, listener)
             R.layout.item_group_add -> GroupAddHolder(ItemGroupAddBinding.inflate(inflater, parent, false), listener)
+            R.layout.item_group_folder_sort ->
+                GroupFolderSortHolder(ItemGroupFolderSortBinding.inflate(inflater, parent, false), listener)
             R.layout.item_group_caption ->
                 GroupCaptionHolder(ItemGroupCaptionBinding.inflate(inflater, parent, false))
             else -> GroupEmptyHolder(ItemGroupEmptyBinding.inflate(inflater, parent, false), listener)
@@ -116,6 +122,7 @@ class GroupListAdapter(
             is GroupListRow.Header -> (holder as GroupHeaderHolder).bind(row)
             is GroupListRow.Group -> (holder as GroupRowHolder).bind(row)
             is GroupListRow.Add -> (holder as GroupAddHolder).bind(row)
+            is GroupListRow.FolderSort -> (holder as GroupFolderSortHolder).bind(row)
             is GroupListRow.Caption -> (holder as GroupCaptionHolder).bind(row)
             is GroupListRow.Empty -> (holder as GroupEmptyHolder).bind(row, cardColor)
         }

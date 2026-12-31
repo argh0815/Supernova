@@ -35,6 +35,18 @@ enum class DrawerSort {
     }
 }
 
+// How folders sit in the drawer among themselves, as the app order does for
+// apps. MANUAL keeps the order they were arranged in.
+@kotlinx.serialization.Serializable(with = DrawerFolderSort.Names::class)
+enum class DrawerFolderSort {
+    ALPHA,
+    ALPHA_REVERSE,
+    MANUAL;
+
+    // Its name in the store and in a backup, read back leniently.
+    object Names : SettingEnumSerializer<DrawerFolderSort>("DrawerFolderSort", entries, ALPHA)
+}
+
 // Where the drawer's group tab bar renders. NONE hides it entirely, which
 // makes group tabs unreachable - the drawer then always shows the All list.
 @kotlinx.serialization.Serializable(with = DrawerTabBar.Names::class)

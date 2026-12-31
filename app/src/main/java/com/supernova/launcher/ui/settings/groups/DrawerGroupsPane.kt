@@ -11,7 +11,9 @@ import com.supernova.launcher.ui.snackbar
 import com.supernova.launcher.R
 import com.supernova.launcher.data.DrawerGroup
 import com.supernova.launcher.data.DrawerGroupType
+import com.supernova.launcher.data.Pref
 import com.supernova.launcher.databinding.PaneDrawerGroupsBinding
+import com.supernova.launcher.ui.DrawerFolderSort
 import com.supernova.launcher.ui.GroupChecklist
 import com.supernova.launcher.ui.ItemIcons
 import com.supernova.launcher.ui.LauncherViewModel
@@ -169,14 +171,29 @@ class DrawerGroupsPane(
 
     // Both cards' order stored, and a group dragged onto the other card
     // turned into a tab or a folder there (#267).
-    private fun dropped() =
+    private fun dropped() {
+        // A folder moved by hand keeps that order, not the sort.
+        if (adapter.ids(DrawerGroupType.FOLDER) != viewModel.drawerFolderGroups().map { it.id }) {
+            viewModel.set(Pref.drawerFolderSort, DrawerFolderSort.MANUAL)
+        }
         viewModel.arrangeGroups(adapter.ids(DrawerGroupType.TAB), adapter.ids(DrawerGroupType.FOLDER))
+    }
 
     override fun startDrag(holder: RecyclerView.ViewHolder) = touchHelper.startDrag(holder)
 
-    override fun step(group: DrawerGroup, delta: Int) = viewModel.moveGroup(group.id, delta)
+    override fun step(group: DrawerGroup, delta: Int) {
+        if (group.type == DrawerGroupType.FOLDER) viewModel.set(Pref.drawerFolderSort, DrawerFolderSort.MANUAL)
+        viewModel.moveGroup(group.id, delta)
+    }
 
     override fun showTabBarSetting() = openTabBarSetting()
+
+    override fun cycleFolderSort() {
+        val orders = DrawerFolderSort.entries
+        val current = viewModel.state.value.prefs.drawerFolderSort
+        viewModel.sortDrawerFolders(orders[(orders.indexOf(current) + 1) % orders.size])
+        refresh()
+    }
 
     private fun editActions() = GroupEditPage.Actions(
         renamed = ::followRename,

@@ -62,7 +62,8 @@ class LauncherPreferences(private val context: Context) {
             val stored = prefs[Pref.drawerGroups.key].orEmpty()
             val undecodable = stored.filter { DrawerGroup.decode(it) == null }
             val groups = stored.mapNotNull { DrawerGroup.decode(it) }
-            prefs[Pref.drawerGroups.key] = (undecodable + transform(groups).map { it.encode() }).toSet()
+            val edited = DrawerFolderOrder.applied(prefs, transform(groups))
+            prefs[Pref.drawerGroups.key] = (undecodable + edited.map { it.encode() }).toSet()
         }
 
         internal fun storedDrawerGroups(values: Preferences): List<DrawerGroup> =

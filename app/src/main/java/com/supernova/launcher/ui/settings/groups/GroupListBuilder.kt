@@ -36,6 +36,7 @@ class GroupListBuilder(private val context: Context, private val viewModel: Laun
             if (tabs.size > 1) add(GroupListRow.Caption(R.string.group_tab_hint))
             add(GroupListRow.Header(R.string.group_folders_header))
             folders.forEach { add(row(it, apps, 0, false)) }
+            if (folders.isNotEmpty()) add(GroupListRow.FolderSort(viewModel.state.value.prefs.drawerFolderSort))
             add(GroupListRow.Add(DrawerGroupType.FOLDER))
             if (folders.isNotEmpty()) add(GroupListRow.Caption(R.string.group_folder_hint))
         }

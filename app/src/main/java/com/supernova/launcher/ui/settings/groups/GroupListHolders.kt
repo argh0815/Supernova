@@ -20,6 +20,8 @@ import com.supernova.launcher.databinding.ItemGroupAddBinding
 import com.supernova.launcher.databinding.ItemGroupAppBinding
 import com.supernova.launcher.databinding.ItemGroupCaptionBinding
 import com.supernova.launcher.databinding.ItemGroupEmptyBinding
+import com.supernova.launcher.databinding.ItemGroupFolderSortBinding
+import com.supernova.launcher.ui.settings.EnumLabels
 import com.supernova.launcher.databinding.ItemGroupPreviewBinding
 import com.supernova.launcher.databinding.ItemGroupRowBinding
 import com.supernova.launcher.databinding.ItemSettingGroupLabelBinding
@@ -170,6 +172,21 @@ internal class GroupAddHolder(
             if (row.type == DrawerGroupType.TAB) R.string.new_tab else R.string.new_folder_group
         )
         binding.groupAdd.setOnClickListener { listener.add(row.type) }
+    }
+}
+
+// The Folders card's order line: the folders' order in the drawer, a tap on
+// to the next.
+internal class GroupFolderSortHolder(
+    private val binding: ItemGroupFolderSortBinding,
+    private val listener: GroupListAdapter.Listener
+) : RecyclerView.ViewHolder(binding.root) {
+    fun bind(row: GroupListRow.FolderSort) {
+        val context = binding.root.context
+        binding.groupFolderSort.text = context.getString(
+            R.string.drawer_folder_sort_value, context.getString(EnumLabels.of(row.sort))
+        )
+        binding.groupFolderSort.setOnClickListener { listener.cycleFolderSort() }
     }
 }
 
